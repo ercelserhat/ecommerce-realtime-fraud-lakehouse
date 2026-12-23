@@ -51,6 +51,23 @@ services:
       interval: 5s
       timeout: 10s
       retries: 5
+  event_simulator:
+    build: 
+      context: ./simulator
+      dockerfile: Dockerfile
+    container_name: ecom_event_simulator
+    mem_limit: 256m
+    profiles: ["stream", "all"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC: ${KAFKA_TOPIC}
+    volumes:
+      - ./data_lake:/data_lake
+    networks:
+      - ecom_platform_net
 volumes:
   ecom_pg_data:
   ecom_kafka_data:
