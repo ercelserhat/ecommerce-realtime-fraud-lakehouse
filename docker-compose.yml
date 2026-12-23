@@ -1,0 +1,29 @@
+services:
+  postgres_dw:
+    image: postgres:16-alpine
+    container_name: ecom_postgres_dw
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      TZ: Europe/Istanbul
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - ecom_pg_data:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    networks:
+      - ecom_platform_net
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  ecom_pg_data:
+networks:
+  ecom_platform_net:
+    driver: bridge
