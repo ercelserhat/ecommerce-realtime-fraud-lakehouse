@@ -1,0 +1,274 @@
+{
+    "uid": "ecom-live-fraud-cockpit",
+    "title": "⚡ E-Ticaret Canlı Ciro & Flink Fraud Operasyon Kokpiti",
+    "tags": [
+        "capstone",
+        "flink",
+        "kafka",
+        "fraud",
+        "realtime"
+    ],
+    "timezone": "browser",
+    "schemaVersion": 39,
+    "version": 1,
+    "refresh": "5s",
+    "time": {
+        "from": "now-7d",
+        "to": "now"
+    },
+    "panels": [
+        {
+            "id": 1,
+            "type": "stat",
+            "title": "💰 Canlı Brüt Ciro (Flink 10sn TUMBLE)",
+            "gridPos": {
+                "h": 4,
+                "w": 6,
+                "x": 0,
+                "y": 0
+            },
+            "datasource": {
+                "type": "postgres",
+                "uid": "ecom_pg_dw"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "currencyTRY",
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "green",
+                                "value": null
+                            }
+                        ]
+                    }
+                }
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "format": "table",
+                    "rawQuery": true,
+                    "rawSql": "SELECT COALESCE(SUM(gross_revenue), 0)::FLOAT AS \"Canlı Brüt Ciro\" FROM rt_funnel_revenue_10s WHERE $__timeFilter(window_end AT TIME ZONE 'UTC');"
+                }
+            ]
+        },
+        {
+            "id": 2,
+            "type": "stat",
+            "title": "🛒 Canlı Sipariş Adedi",
+            "gridPos": {
+                "h": 4,
+                "w": 6,
+                "x": 6,
+                "y": 0
+            },
+            "datasource": {
+                "type": "postgres",
+                "uid": "ecom_pg_dw"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "blue",
+                                "value": null
+                            }
+                        ]
+                    }
+                }
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "format": "table",
+                    "rawQuery": true,
+                    "rawSql": "SELECT COALESCE(SUM(purchase_count), 0) AS \"Sipariş Adedi\" FROM rt_funnel_revenue_10s WHERE $__timeFilter(window_end AT TIME ZONE 'UTC');"
+                }
+            ]
+        },
+        {
+            "id": 3,
+            "type": "stat",
+            "title": "🎯 Canlı Sepete Ekleme Oranı (%)",
+            "gridPos": {
+                "h": 4,
+                "w": 6,
+                "x": 12,
+                "y": 0
+            },
+            "datasource": {
+                "type": "postgres",
+                "uid": "ecom_pg_dw"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percent",
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "purple",
+                                "value": null
+                            }
+                        ]
+                    }
+                }
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "format": "table",
+                    "rawQuery": true,
+                    "rawSql": "SELECT CASE WHEN COALESCE(SUM(view_count), 0) > 0 THEN ROUND(100.0 * SUM(cart_count) / SUM(view_count), 2)::FLOAT ELSE 0 END AS \"Sepete Ekleme %\" FROM rt_funnel_revenue_10s WHERE $__timeFilter(window_end AT TIME ZONE 'UTC');"
+                }
+            ]
+        },
+        {
+            "id": 4,
+            "type": "stat",
+            "title": "🚨 Yakalanan Fraud Alarmı (Flink 30sn HOP)",
+            "gridPos": {
+                "h": 4,
+                "w": 6,
+                "x": 18,
+                "y": 0
+            },
+            "datasource": {
+                "type": "postgres",
+                "uid": "ecom_pg_dw"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "green",
+                                "value": null
+                            },
+                            {
+                                "color": "orange",
+                                "value": 3
+                            },
+                            {
+                                "color": "red",
+                                "value": 10
+                            }
+                        ]
+                    }
+                }
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "format": "table",
+                    "rawQuery": true,
+                    "rawSql": "SELECT COUNT(*) AS \"Fraud Alarmı\" FROM rt_fraud_alerts WHERE $__timeFilter(window_end AT TIME ZONE 'UTC');"
+                }
+            ]
+        },
+        {
+            "id": 5,
+            "type": "timeseries",
+            "title": "📈 Kategori Bazlı Canlı Ciro Akışı (10 Saniyelik Flink Pencereleri)",
+            "gridPos": {
+                "h": 9,
+                "w": 16,
+                "x": 0,
+                "y": 4
+            },
+            "datasource": {
+                "type": "postgres",
+                "uid": "ecom_pg_dw"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "currencyTRY",
+                    "custom": {
+                        "lineWidth": 2,
+                        "fillOpacity": 15
+                    }
+                }
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "format": "time_series",
+                    "rawQuery": true,
+                    "rawSql": "SELECT (window_end AT TIME ZONE 'UTC') AS \"time\", category AS metric, gross_revenue::FLOAT AS value FROM rt_funnel_revenue_10s WHERE $__timeFilter(window_end AT TIME ZONE 'UTC') ORDER BY 1;"
+                }
+            ]
+        },
+        {
+            "id": 6,
+            "type": "bargauge",
+            "title": "🏆 Kategori Bazlı Canlı Ciro Liderliği",
+            "gridPos": {
+                "h": 9,
+                "w": 8,
+                "x": 16,
+                "y": 4
+            },
+            "datasource": {
+                "type": "postgres",
+                "uid": "ecom_pg_dw"
+            },
+            "options": {
+                "orientation": "horizontal",
+                "displayMode": "gradient"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "currencyTRY"
+                }
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "format": "table",
+                    "rawQuery": true,
+                    "rawSql": "SELECT category AS \"Kategori\", SUM(gross_revenue)::FLOAT AS \"Brüt Ciro\" FROM rt_funnel_revenue_10s WHERE $__timeFilter(window_end AT TIME ZONE 'UTC') GROUP BY category ORDER BY 2 DESC;"
+                }
+            ]
+        },
+        {
+            "id": 7,
+            "type": "table",
+            "title": "🚨 Flink Canlı Fraud Alarmları (İmkansız Seyahat & Hız Saldırısı)",
+            "gridPos": {
+                "h": 8,
+                "w": 24,
+                "x": 0,
+                "y": 13
+            },
+            "datasource": {
+                "type": "postgres",
+                "uid": "ecom_pg_dw"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "format": "table",
+                    "rawQuery": true,
+                    "rawSql": "SELECT (window_end AT TIME ZONE 'UTC') AS \"Pencere Sonu\", fraud_type AS \"Tetiklenen Kural\", user_id AS \"Şüpheli Kullanıcı\", tx_count AS \"30sn İşlem Adedi\", distinct_cities AS \"Farklı Şehir Sayısı\", total_amount::FLOAT AS \"Riskli Tutar (TL)\" FROM rt_fraud_alerts WHERE $__timeFilter(window_end AT TIME ZONE 'UTC') ORDER BY window_end DESC LIMIT 25;"
+                }
+            ]
+        }
+    ]
+}
